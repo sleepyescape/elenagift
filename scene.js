@@ -2,7 +2,7 @@ import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export const angles=[-.635,1.90,-2.16],heights=[.195,.29,.12];
-export function createScene(portrait,certificate){
+export function createScene(portrait){
 const {sin,cos,PI}=Math;
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.22,1.22,1.22,-1.22,.1,14);
 camera.position.z=6;
@@ -521,9 +521,93 @@ const flakeMat=ink(64,64,c=>{
 });
 const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xffffff,map:flakeMat.map,size:4,transparent:true,opacity:.89,depthWrite:false}));
 snow.frustumCulled=false;globe.add(snow);
+// The same brass and enamel finishes recur on the camera and the letter seal.
+function rosette(parent,x,y,z,r){
+ const snowflake=group(parent);snowflake.position.set(x,y,z);
+ for(let i=0;i<6;i++){
+   const ray=group(snowflake);ray.rotation.z=i*PI/3;
+   box(ray,r*.078,r,r*.056,gold,0,r*.5,0,.002);
+   for(const s of [-1,1])box(ray,.075*r,.38*r,.054*r,gold,.121*r*s,.684*r,0,.002).rotation.z=-s*.83;
+   ball(ray,r*.066,gold,0,r,0)
+ }
+ ball(snowflake,r*.15,gold,0,0,.004)
+}
+const rangefinder=group(scene),enamel=material(['#101229','#363868','#1a2052','#131a3c','#06091a','#34396d','#191c41']);
+const pearl=matte(0xffedcf),ebony=matte(0x111226),leather=matte(0x252955);
+finish(leather,265,.34);finish(pearl,320,.07);
+function disc(parent,x,y,z,r,h,m){
+ const obj=mesh(parent,new T.CylinderGeometry(r,r,h,120),m,x,y,z);
+ obj.rotation.x=PI/2;return obj
+}
+function rangefinderModel(){
+ const c=rangefinder;
+ box(c,1.89,1.1,.56,pearl,0,0,0,.129);
+ box(c,1.91,.837,.585,leather,0,-.111,0,.102);
+ for(const y of [.284,-.495]){
+  box(c,1.905,.034,.588,gold,0,y,0,.015);
+  box(c,1.907,.009,.59,gold,0,y+(y>0?-.045:.04),0,.004)
+ }
+ // Shutter release and knurled winding wheel
+ for(const x of [-.69,.67]){
+   mesh(c,new T.CylinderGeometry(.166,.166,.076,80),gold,x,.573,0);
+   mesh(c,new T.CylinderGeometry(.149,.149,.065,80),enamel,x,.629,0);
+   for(let i=0;i<40;i++)box(c,.009,.042,.008,gold,x+.15*sin(i*PI/20),.624,.15*cos(i*PI/20),.003);
+   mesh(c,new T.CylinderGeometry(.154,.154,.013,80),gold,x,.662,0)
+ }
+ mesh(c,new T.CylinderGeometry(.09,.096,.033,64),red,-.69,.685,0);
+ // Raised flash, with a ribbed diffuser
+ box(c,.46,.115,.245,ebony,.1,.572,0);
+ box(c,.657,.32,.351,gold,.1,.77,0,.061);
+ box(c,.625,.29,.357,enamel,.1,.77,0,.055);
+ box(c,.543,.209,.04,pearl,.1,.77,.179,.019);
+ for(let i=-16;i<=16;i++)box(c,.008,.173,.015,snowWhite,.1+i*.0156,.77,.2,.004);
+ for(const s of [-1,1]){
+  const x=s*.682;
+  box(c,.248,.135,.044,gold,x,.399,.28,.021);
+  box(c,.213,.1,.046,ebony,x,.399,.285,.019);
+  box(c,.161,.065,.044,enamel,x,.399,.29,.017);
+  box(c,.042,.047,.005,pearl,x-.05,.406,.314,.001).rotation.z=-.42
+ }
+ rosette(c,.711,-.115,.302,.126);
+ for(const s of [-1,1])for(let i=0;i<7;i++){
+   const x=s*(.619+i%3*.089),y=.191-.076*i;
+   if(s>0&&i>=2&&i<=5)continue;
+   ball(c,.009,gold,x,y,.295);
+   if(i%3===0)box(c,.005,.056,.006,gold,x,y,.296,.002);
+ }
+ const lens=group(c);lens.position.set(.009,-.055,.287);
+ for(const [z,r,d,m] of [[.013,.56,.054,gold],[.066,.53,.077,enamel],[.101,.511,.03,gold],[.187,.495,.16,ebony],[.278,.499,.038,gold],[.31,.47,.045,enamel],[.337,.41,.018,gold],[.355,.385,.027,ebony]])disc(lens,0,0,z,r,d,m);
+ for(let i=0;i<96;i++){
+   const a=i*PI/48;
+   box(lens,.012,.014,.124,enamel,.496*sin(a),.496*cos(a),.19,.004).rotation.z=-a;
+   if(i%2===0)box(lens,.006,i%8?.017:.035,.006,gold,.446*sin(a),.446*cos(a),.334,.002).rotation.z=-a
+ }
+ const crystal=ink(640,640,p=>{
+  p.translate(320,320);
+  const grad=p.createRadialGradient(0,0,30,0,0,320);
+  for(const [t,col] of [[0,'#02041c'],[.27,'#0b0d27'],[.32,'#321d52'],[.46,'#201e5c'],[.7,'#124486'],[.88,'#0f1f42'],[1,'#080721']])grad.addColorStop(t,col);
+  p.fillStyle=grad;p.fillRect(-320,-320,640,640);
+  for(const [x,y,a,b,r,color] of [[-141,-129,180,69,-.74,'#c7eaff'],[121,165,171,45,-.64,'#c687ff'],[-95,-72,99,51,-.82,'#32daff'],[190,80,24,142,.49,'#30bdff'],[0,-219,141,25,0,'#ffe9bd']]){
+   p.save();p.translate(x,y);p.rotate(r);p.scale(a,b);
+   const patch=p.createRadialGradient(0,0,0,0,0,1);patch.addColorStop(0,color);patch.addColorStop(1,color+'00');
+   p.fillStyle=patch;p.fillRect(-1,-1,2,2);p.restore()
+  }
+  for(const [r,a,b,w,col] of [[293,.8,2.52,3,'#569dd1'],[242,3.8,5.04,5,'#c9eeff'],[199,1.05,3,2,'#ac78df'],[103,-1.7,-.34,2,'#878aff'],[263,3.73,4.14,16,'#fcfff5'],[254,.32,.68,5,'#98aaff']]){
+   p.beginPath();p.arc(0,0,r,a,b);p.lineWidth=w;p.strokeStyle=col;p.stroke()
+  }
+  for(const [x,y,r] of [[-112,-97,21],[-68,-69,8],[73,84,7],[142,123,14]]){
+    p.fillStyle='#fffdedcc';p.beginPath();p.arc(x,y,r,0,2*PI);p.fill()
+  }
+ });
+ mesh(lens,new T.CircleGeometry(.361,128),crystal,0,0,.37);
+ ring(lens,.362,.006,gold,0,0,.37);
+ batch(c)
+}
+rangefinderModel();
+
 const lid=group(gift);
 // The open box has a bottom, four separate walls and an exterior ribbon.
-// Its inner volume stays empty except for the printed voucher.
+// Its inner volume stays empty except for the letter.
 const lining=matte(0x281532),body=group(gift);
 const wrapping=new T.MeshStandardMaterial({color:0x232055,roughness:.48,metalness:.18});
 const satin=gold.clone();satin.onBeforeCompile=shader=>{
@@ -602,12 +686,29 @@ for(let j=0;j<4;j++){
  box(edge,1.218,.005,.004,gold,0,-.585,.647,.002)
 }
 batch(body);batch(lid);
-const voucher=group(gift);
-const print=ink(1332,792,c=>{
- c.drawImage(certificate,0,0,1332,792)
+// Sealed letter. The certificate stays out of view until the last line.
+const letter=group(gift);
+const foldedPaper=ink(1200,720,c=>{
+ const fold=(pts,a,b)=>{
+   const g=c.createLinearGradient(0,0,280,740);g.addColorStop(0,a);g.addColorStop(1,b);
+   c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();
+   c.shadowColor='#572c1f88';c.shadowBlur=27;c.shadowOffsetY=10;
+   c.fillStyle=g;c.fill();c.shadowColor='transparent';c.lineWidth=4;c.strokeStyle='#e3b15b';c.stroke()
+ };
+ fold([[0,0],[1200,0],[1200,720],[0,720]],'#e3c18b','#fff7e2');
+ fold([[0,720],[600,256],[1200,720]],'#fbe5be','#fff8e6');
+ fold([[0,0],[1200,0],[600,443]],'#fffbef','#f6dfb4');
+ c.lineWidth=3;c.strokeStyle='#ce994b';
+ c.beginPath();c.moveTo(0,25);c.lineTo(600,468);c.lineTo(1200,25);c.stroke();
+ c.strokeRect(17,17,1166,686)
 });
-box(voucher,1.08,.647,.014,matte(0xffcc79),0,0,0,.007);
-mesh(voucher,new T.PlaneGeometry(1.075,.639),print,0,0,.009);
+box(letter,1.08,.647,.014,matte(0xffcc79),0,0,0,.007);
+mesh(letter,new T.PlaneGeometry(1.075,.639),foldedPaper,0,0,.009);
+disc(letter,0,-.059,.028,.106,.027,gold);
+disc(letter,0,-.059,.044,.094,.01,enamel);
+ring(letter,.085,.003,gold,0,-.059,.049);
+rosette(letter,0,-.059,.051,.064);
+batch(letter);
 const glimmers=[];
 for(let i=0;i<36;i++){
  const a=i*2.4,r=.17+.27*(i%9)/9;
@@ -620,7 +721,12 @@ const screen=(item)=>{
 };
 function draw({t=0,mode='globe',angle=0,pitch=.111,opening=0,pull=0,collected=[],swirl=0,staticImage=false,presence=1}){
  const globeMode=mode==='globe';
- globe.visible=globeMode;gift.visible=!globeMode;
+ globe.visible=globeMode;rangefinder.visible=mode==='camera';gift.visible=!globeMode&&!rangefinder.visible;
+ if(rangefinder.visible){
+   rangefinder.rotation.set(.16+.028*sin(.8*t),-.245+.105*sin(.87*t),-.085+.026*sin(1.14*t));
+   rangefinder.position.y=-.12+.034*sin(1.6*t);
+   return
+ }
  if(globeMode){
   doll.root.visible=presence>0;doll.shoes.visible=presence>.064;
   doll.glaze.uniforms.presence.value=presence;
@@ -650,10 +756,10 @@ function draw({t=0,mode='globe',angle=0,pitch=.111,opening=0,pull=0,collected=[]
  gift.scale.setScalar(.91-.098*align);
  lid.position.set(lift**2*.55,.22*pull*(1-lift)+lift*3.67,-lift*.46);
  lid.rotation.set(-.32*lift,.36*lift,-.4*lift**2);
- voucher.visible=opening>300;
- voucher.position.set(0,-.17+rise*1.36+.44*present,0);
- voucher.rotation.set(-.125*rise,-.08*rise,.07*rise);
- voucher.scale.setScalar(1+step(1600,615)*1.31);
+ letter.visible=opening>300;
+ letter.position.set(0,-.17+rise*1.36+.44*present,0);
+ letter.rotation.set(-.125*rise,-.08*rise,.07*rise);
+ letter.scale.setScalar(1+step(1600,615)*1.31);
  glimmers.forEach((g,i)=>{
   const u=(opening-685-i%12*42)/1130;
   g.visible=u>=0&&u<1;
@@ -664,5 +770,5 @@ function draw({t=0,mode='globe',angle=0,pitch=.111,opening=0,pull=0,collected=[]
   }
  });
 }
-return {scene,camera,draw,globe,gift,voucher,body,lid,snow}
+return {scene,camera,draw,globe,gift,letter,body,lid,snow}
 }

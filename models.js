@@ -13,9 +13,9 @@ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 const emit=(event,detail)=>window.dispatchEvent(new CustomEvent(event,{detail}));
 const focus=el=>el.focus({preventScroll:true});
 const images=[];
-const state={mode:'globe',angle:0,pitch:.111,collected:[false,false,false],opening:0,pull:0};
+const state={t:0,mode:'camera',angle:0,pitch:.111,collected:[false,false,false],opening:0,pull:0};
 let renderer,world,backup=false,drag=null,spin=0,destination=null,last=0,shine=-5000;
-let phase='intro',openedAt=0,burst=false,handedOff=false;
+let phase='camera',openedAt=0,burst=false,handedOff=false;
 let examining=false,previousAngle=0,shadowPose='';
 function inspect(value){
  if(phase!=='hunt'||value===examining)return;
@@ -44,16 +44,17 @@ function resize(){
  if(backup||!renderer)return;
  const width=clamp(Math.round(stage.clientWidth*(examining?1.98:1)*Math.min(devicePixelRatio,2.75)),Math.min(stage.clientWidth*2,840),examining?1600:1160);
  renderer.setSize(width,width,false);
- world.snow.material.size=width*.0045
+ world.snow.material.size=width*.0045;
+ if(ready&&phase==='camera'&&reduce.matches)draw()
 }
 async function setup(){
  try{
    const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
    if(!gl){fallback();return}
    canvas.addEventListener('webglcontextlost',fallback);
-   const portrait=$('#porcelain'),certificate=$('.ticket img');
-   await Promise.all([portrait.decode(),certificate.decode()]);
-   world=createScene(portrait,certificate);
+   const portrait=$('#porcelain');
+   await portrait.decode();
+   world=createScene(portrait);
    renderer=new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
    renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=PCFSoftShadowMap;
    renderer.debug.onShaderError=fallback;
@@ -64,7 +65,8 @@ async function setup(){
 function sheetView(){
  let sheet,rows,index;
  const globe=state.mode==='globe';
- if(state.opening||state.pull>.1){
+ if(state.mode==='camera'){sheet='camera';rows=2;index=0}
+ else if(state.opening||state.pull>.1){
    sheet='unbox';rows=5;index=Math.round(clamp(state.opening||state.pull*340,0,2220)/2220*29)
  }else{
    sheet=globe?'snowball':'ribbon';rows=globe?6:4;
@@ -85,7 +87,7 @@ function draw(){
    try{
      state.staticImage=examining||phase!=='hunt';
      points=world.draw(state);
-     const pose=state.mode+'/'+state.angle.toFixed(3)+'/'+state.pitch.toFixed(3)+'/'+state.presence;
+     const pose=state.mode==='camera'?state.t.toFixed(1):state.mode+'/'+state.angle.toFixed(3)+'/'+state.pitch.toFixed(3)+'/'+state.presence;
      renderer.shadowMap.needsUpdate=state.mode==='gift'||pose!==shadowPose;
      shadowPose=pose;
      renderer.render(world.scene,world.camera)
@@ -104,7 +106,33 @@ function draw(){
 const story=$('#story'),verse=$('#verse'),cast=$('#cast'),claim=$('#claim');
 const rhyme=verse.innerHTML,mission=$('#hint').innerHTML;
 let spellStart=0,fromAngle=0,fromPitch=0,ready=false,played=false;
+const studio=$('#studio'),snap=$('#snap'),smile=$('#smile'),flash=$('#flash');
+const prompt=smile.textContent,frame=$('#frame');
+let shootStart=0;
+function shoot(){
+ if(phase!=='camera')return;
+ phase='shooting';shootStart=performance.now();
+ studio.classList.add('taking');snap.disabled=true;
+ smile.textContent=reduce.matches?'': '3';
+}
+snap.onclick=$('#lens').onclick=shoot;
+function shootFrame(now){
+ const elapsed=now-shootStart;
+ if(!reduce.matches&&elapsed<1770){
+   const next=String(3-Math.floor(elapsed/590));
+   if(smile.textContent!==next)smile.textContent=next;
+   if(ready)draw();return
+ }
+ emit('shutter');
+ if(!reduce.matches)flash.hidden=false;
+ studio.hidden=true;stage.classList.remove('camera');stage.style.opacity='0';
+ state.mode='globe';phase='intro';
+ frame.hidden=story.hidden=false;frame.classList.add('develop');story.classList.add('develop');
+ focus(cast)
+}
+flash.onanimationend=()=>flash.hidden=true;
 function beginSpell(release){
+ frame.classList.remove('develop');story.classList.remove('develop');flash.hidden=true;
  phase=release?'release':'casting';
  drag=null;spin=0;destination=null;stage.inert=true;
  spellStart=performance.now();fromAngle=wrap(state.angle);fromPitch=state.pitch;
@@ -237,23 +265,73 @@ function unwrap(){
  state.angle=wrap(state.angle);$('#open').disabled=true;$('#unwrap').style.opacity='0';
  emit('chime',14)
 }
+// The letter occupies the entire screen. Time stops on a held finger or
+// when the tab is hidden. Tapping the left edge goes back one sentence.
+const letter=$('#memories'),line=$('#line'),phrases=[...$('#phrases').content.children];
+const durations=[4400,4900,5600,4300,3300];
+let page=0,readTime=0,readLast=0,heldAt=null,skipTap=false;
+function pageAt(i){
+ if(phase!=='reading')return;
+ if(i>=phrases.length){handoff();return}
+ page=Math.max(0,i);readTime=0;readLast=performance.now();
+ line.style.opacity='1';line.replaceChildren(phrases[page].cloneNode(true))
+}
+function readLetter(){
+ phase='reading';$('.cover').inert=true;
+ document.body.classList.add('reading','opened');
+ $('main').inert=$('header').inert=$('#photo').inert=true;
+ letter.hidden=false;heldAt=null;skipTap=false;pageAt(0);focus(letter)
+}
+function readFrame(now){
+ if(heldAt===null)readTime+=Math.max(0,now-readLast);
+ readLast=now;
+ if(readTime>=durations[page])pageAt(page+1);
+ else if(!reduce.matches)line.style.opacity=heldAt!==null?1:clamp((durations[page]-readTime)/410,0,1)
+}
+document.addEventListener('visibilitychange',()=>{readLast=performance.now();heldAt=null});
+letter.onpointerdown=e=>{
+ if(!e.isPrimary&&e.isPrimary!==undefined)return;
+ heldAt=performance.now();skipTap=false;
+ letter.setPointerCapture?.(e.pointerId)
+};
+letter.onpointerup=()=>{
+ skipTap=heldAt!==null&&performance.now()-heldAt>380;
+ heldAt=null;readLast=performance.now()
+};
+letter.onpointercancel=()=>{heldAt=null;readLast=performance.now()};
+letter.onclick=e=>{
+ if(!skipTap||e.detail===0)pageAt(page+(e.detail&&e.clientX<innerWidth*.22?-1:1));
+ skipTap=false
+};
+letter.onkeydown=e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+   e.preventDefault();pageAt(page+(e.key==='ArrowRight'?1:-1))
+ }
+};
 function handoff(){
- handedOff=true;phase='done';
- $('.cover').inert=true;$('.surprise').hidden=false;
- document.body.classList.add('opened');focus($('#wishes'))
+ handedOff=true;phase='done';letter.hidden=true;
+ $('main').inert=$('header').inert=$('#photo').inert=false;
+ document.body.classList.remove('reading');
+ $('.surprise').hidden=false;
+ focus($('#wishes'));
+ emit('chime',24);emit('celebrate')
 }
 function replay(){
  if(phase!=='done')return;
- phase='intro';$('#inspect').hidden=true;drag=null;burst=false;handedOff=false;destination=null;spin=0;
- Object.assign(state,{mode:'globe',opening:0,angle:0,pitch:.111,pull:0,collected:[false,false,false]});
+ phase='camera';$('#inspect').hidden=true;drag=null;burst=false;handedOff=false;destination=null;spin=0;
+ Object.assign(state,{mode:'camera',opening:0,angle:0,pitch:.111,pull:0,collected:[false,false,false]});
  slots.forEach(s=>s.classList.remove('found'));
  $('#score').setAttribute('aria-label','Собрано 0 из 3');
  $('#task').textContent='Ты внутри шара!';$('#hint').innerHTML=mission;
  $('#unwrap').hidden=true;$('#unwrap').style.opacity='';$('#play').hidden=true;$('#open').disabled=false;
  stage.setAttribute('aria-label','Снежный шар с фигуркой Елены, домиком и ёлками');stage.setAttribute('aria-describedby','hint');
  $('.cover').inert=false;$('.surprise').hidden=true;document.body.classList.remove('opened');
- stage.inert=true;story.hidden=false;verse.innerHTML=rhyme;$('#photo').hidden=true;cast.hidden=false;claim.hidden=true;
- transform(0,stage,state,false,reduce.matches,backup);focus(cast)
+ stage.inert=true;story.hidden=true;verse.innerHTML=rhyme;$('#photo').hidden=true;cast.hidden=false;claim.hidden=true;
+ transform(0,stage,state,false,reduce.matches,backup);
+ frame.hidden=true;stage.style.opacity='';stage.classList.add('camera');
+ $('#atlas').style.opacity='';$('#empty').hidden=true;
+ studio.classList.remove('taking');smile.textContent=prompt;
+ studio.hidden=false;snap.disabled=false;draw();focus(snap)
 }
 $('#open').onclick=unwrap;$('#return').onclick=replay;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#detail').open){if(examining)inspect(false);else replay()}});
@@ -263,12 +341,16 @@ function loop(now){
  const dt=clamp((now-last)/1000,0,.06);last=now;
  state.t=reduce.matches?0:now/1000;
  state.swirl=reduce.matches?0:Math.min(1,Math.exp(-(now-shine)/560)+Math.abs(spin)*.04);
+ if(phase==='shooting'){shootFrame(now);return}
+ if(!ready)return;
+ if(phase==='camera'){if(!reduce.matches&&!backup)draw();return}
+ if(phase==='reading'){readFrame(now);return}
  if(phase==='intro'||phase==='free')return;
  if(phase==='casting'||phase==='release'){spellFrame(now);return}
  if(phase==='opening'){
    state.opening=reduce.matches?2220:now-openedAt;
-   if(!burst&&state.opening>1010){emit('chime',24);emit('celebrate');burst=true}
-   if(state.opening>=2180){draw();handoff();return}
+   if(!burst&&state.opening>1010){emit('chime',12);burst=true}
+   if(state.opening>=2180){draw();readLetter();return}
  }else if(!drag){
    state.pull*=Math.exp(-dt*12);
    if(destination!==null){
@@ -281,9 +363,9 @@ function loop(now){
  }
  draw()
 }
+requestAnimationFrame(loop);
 setup().then(()=>{
  ready=true;
- draw();
+ draw();$('#cameraStill').hidden=true;
  if(phase==='casting'){spellStart=performance.now();verse.textContent='Снег, кружись! Звезда, зажгись!'}
- requestAnimationFrame(loop)
 });

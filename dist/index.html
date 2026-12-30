@@ -8,6 +8,7 @@
 <meta name="description" content="Новогодний подарок от Егора и Альбины.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="camera.webp" as="image">
 <link rel="preload" href="winter.webp" as="image">
 <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -31,7 +32,8 @@
  <article class="card">
   <h1 id="heading">С Новым годом,<span>Елена!</span></h1>
   <section class="cover" aria-labelledby="heading">
-    <div class="scene" inert style="opacity:0" role="group" tabindex="0" aria-label="Снежный шар с фигуркой Елены, домиком и ёлками" aria-describedby="hint">
+    <div class="scene camera" inert role="group" tabindex="0" aria-label="Снежный шар с фигуркой Елены, домиком и ёлками" aria-describedby="hint">
+     <img id="cameraStill" src="camera.webp" alt="">
      <canvas id="model" aria-hidden="true"></canvas>
      <img src="empty.webp" id="empty" hidden alt="">
      <div id="atlas" hidden></div>
@@ -41,7 +43,15 @@
       <button hidden aria-label="Звезда за домиком"></button>
      </div>
     </div>
-    <div id="frame">
+    <div id="studio">
+      <button id="lens" tabindex="-1" aria-label="Сделать праздничное фото"></button>
+      <p id="smile" aria-live="polite">Улыбнись!</p>
+      <button class="cta" id="snap" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+        Сделать праздничное фото
+      </button>
+    </div>
+    <div id="frame" hidden>
       <div class="print">
         <img src="tree.webp" alt="" draggable="false">
         <img id="sitter" src="elena.webp" alt="Елена у новогодней ёлки" fetchpriority="high" draggable="false">
@@ -49,7 +59,7 @@
       <i></i><i></i><i></i><i></i>
     </div>
     <canvas id="magic" width="1008" height="1680" hidden aria-hidden="true"></canvas>
-    <div id="story" aria-live="polite">
+    <div id="story" hidden aria-live="polite">
       <p id="verse">Снег, кружись! Звезда, зажгись!<br>Снимок, в сказку превратись!</p>
       <button class="cta" id="cast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 12-12 3 3L6 21zM12 9l3 3M5 3v5M2.5 5.5h5M20 2v3M18.5 3.5h3M18 14v6M15 17h6"/></svg>Произнести заклинание</button>
       <button class="cta" id="claim" hidden>Забрать подарок<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
@@ -92,6 +102,17 @@
 
 </main>
 
+<button type="button" id="memories" hidden aria-label="Следующая фраза. Для возврата нажми слева">
+ <span id="line" aria-live="polite" aria-atomic="true"></span>
+</button>
+<template id="phrases">
+ <span>Елена, мы знаем,<br>как ты любишь<br><em>фотографии.</em></span>
+ <span>И как тебе жаль,<br>что их теперь так<br><em>редко печатают.</em></span>
+ <span>В телефоне <em>тысячи</em><br>снимков. А сядем<br>вместе за чаем —<br>и полистать нечего.</span>
+ <span>Поэтому мы дарим<br>тебе <em>сто поводов</em><br>спросить…</span>
+ <span class="remember">«А помнишь?»</span>
+</template>
+<div id="flash" hidden aria-hidden="true"></div>
 <script type="module" src="models.js"></script>
 </body>
 </html>

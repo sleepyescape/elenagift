@@ -120,3 +120,16 @@ $('#photo').onclick=()=>enlarge($('#photo img'));
 $('.ticket').onclick=()=>enlarge($('.ticket img'));
 $('#close').onclick=()=>viewer.close();
 viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+
+// A short mechanical double click, only when sound is enabled.
+addEventListener('shutter',()=>{
+ if(!sound||!audio)return;
+ const click=audio.createBuffer(1,Math.floor(audio.sampleRate*.07),audio.sampleRate);
+ const d=click.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i*7/d.length);
+ for(const [delay,hz] of [[0,2300],[.105,1100]]){
+   const src=audio.createBufferSource(),filter=audio.createBiquadFilter();
+   src.buffer=click;filter.type='bandpass';filter.frequency.value=hz;
+   src.connect(filter).connect(gain);src.start(audio.currentTime+delay)
+ }
+});

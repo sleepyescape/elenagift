@@ -148,3 +148,29 @@ body:has(dialog[open]) main{pointer-events:none}
 #story.busy{top:73%;pointer-events:none}
 #story.busy p{animation:enter .32s both}
 #empty{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* A live camera and its still share the same orthographic projection. */
+.scene.camera{top:21%}
+.scene.camera:after{bottom:3%;width:70%;left:15%}
+#cameraStill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#atlas[data-sheet="camera"]{background:center/contain no-repeat url(camera.webp)}
+#studio{position:absolute;inset:0;pointer-events:none}
+#lens{position:absolute;left:4%;top:28%;width:92%;height:33%;border-radius:3em;outline-offset:.25em}
+#smile{position:absolute;top:64%;width:100%;margin:0;font:400 5.85em/1.3 Hand,cursive;color:#fff4d6;text-shadow:0 0 .45em #d2a3ff6b}
+#snap.cta{position:absolute;top:75%;left:50%;translate:-50%;font-size:2.12em;height:3.47em;gap:.58em;padding:0 1.32em}
+#studio.taking #smile{font:400 8.5em/1.12 SerifCard,Georgia,serif;color:#ffdd96;top:67%}
+#studio.taking #snap{opacity:0;pointer-events:none;transition:opacity .2s}
+#studio.taking #lens{pointer-events:none}
+#flash{position:fixed;z-index:10;background:radial-gradient(ellipse at 50% 36%,white 25%,#fff5ce 75%,#eac6ff);animation:expose .66s ease-out both}
+@keyframes expose{0%{opacity:.98}25%{opacity:.85}100%{opacity:0}}
+#frame.develop{animation:develop 1.18s cubic-bezier(.15,.83,.3,1) both}
+@keyframes develop{0%{filter:brightness(2) saturate(.15);transform:translateY(-2em) scale(.8) rotate(-6deg)}100%{filter:none;transform:none}}
+#story.develop{animation:enter .6s .45s both}
+#memories{position:fixed;z-index:9;inset:0;width:100%;height:100%;height:100dvh;padding:var(--high) 0 var(--low);display:grid;place-items:center;cursor:pointer;background:radial-gradient(ellipse at 50% 47%,#241c53 0%,#0a0c2e 59%,#04051b);animation:letter-in .62s ease-out both;outline-offset:-10px;color:#fff8e9;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#line{font:400 min(10.7vw,5.5vh,68px)/1.21 SerifCard,Georgia,serif;letter-spacing:-.03em}
+#line span{display:block;animation:read-in .65s ease-out both}
+#line em{color:var(--gold);font-style:normal}
+#line .remember{font:400 1.51em/1.4 Hand,cursive;letter-spacing:0;color:var(--gold);text-shadow:0 0 .65em #ffcd7a38}
+@keyframes letter-in{from{opacity:0}to{opacity:1}}
+@keyframes read-in{0%{opacity:0;transform:translateY(.19em)}100%{opacity:1;transform:none}}
+body.reading header,body.reading #photo{visibility:hidden}
