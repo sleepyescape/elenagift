@@ -32,13 +32,20 @@ function inspect(value){
 }
 $('#inspect').onclick=()=>inspect(!examining);
 
+let sheetsReady;
 function fallback(){
  if(backup)return;
  backup=true;canvas.hidden=true;atlas.hidden=false;
  for(const sheet of ['snowball','ribbon','unbox']){
    const image=new Image();image.src=sheet+'.webp';images.push(image)
  }
+ const empty=$('#empty');empty.src=empty.dataset.src;
+ sheetsReady=Promise.all([...images,empty].map(img=>img.decode()));
+ sheetsReady.catch(error=>{
+   if(ready)console.warn('Fallback images unavailable',error)
+ });
  targets.forEach(b=>b.append(document.createElement('span')));
+ if(ready)draw()
 }
 function resize(){
  if(backup||!renderer)return;
@@ -48,18 +55,38 @@ function resize(){
  if(ready&&phase==='camera'&&reduce.matches)draw()
 }
 async function setup(){
- try{
-   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
-   if(!gl){fallback();return}
-   canvas.addEventListener('webglcontextlost',fallback);
-   const portrait=$('#porcelain');
-   await portrait.decode();
-   world=createScene(portrait);
-   renderer=new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
-   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=PCFSoftShadowMap;
-   renderer.debug.onShaderError=fallback;
-   resize();new ResizeObserver(resize).observe(stage)
- }catch(error){console.warn(error);fallback()}
+ let gl;
+ try{gl=canvas.getContext('webgl2',{alpha:true,antialias:true})}catch{gl=null}
+ const portrait=$('#porcelain');
+ if(gl)canvas.addEventListener('webglcontextlost',fallback);
+ else fallback();
+ const textureReady=gl?portrait.decode().catch(fallback):Promise.resolve();
+ await Promise.all([window.giftBoot.assets,textureReady]);
+ if(!backup){
+   try{
+     world=createScene(portrait);
+     renderer=new WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
+     renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=PCFSoftShadowMap;
+     renderer.debug.onShaderError=fallback;
+     renderer.setSize(128,128,false);
+     // Warm both scenes behind the opaque curtain before rendering the camera.
+     for(const pose of [{mode:'globe'},{mode:'gift',opening:780}]){
+       if(backup)break;
+       world.draw(pose);renderer.shadowMap.needsUpdate=true;
+       renderer.render(world.scene,world.camera)
+     }
+     if(!backup){resize();new ResizeObserver(resize).observe(stage)}
+   }catch(error){console.warn(error);fallback()}
+ }
+ draw();
+ if(backup)await sheetsReady;
+ $('#cameraStill').hidden=true;
+ // Let the browser paint the final camera and lay out all the text before fading.
+ await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(backup)await sheetsReady;
+ ready=true;
+ window.giftBoot.finish();
+ requestAnimationFrame(loop)
 }
 // Pre-rendered views of these same models keep the hunt playable on devices without WebGL2.
 function sheetView(){
@@ -110,7 +137,7 @@ const studio=$('#studio'),snap=$('#snap'),smile=$('#smile'),flash=$('#flash');
 const prompt=smile.textContent,frame=$('#frame');
 let shootStart=0;
 function shoot(){
- if(phase!=='camera')return;
+ if(!ready||phase!=='camera')return;
  phase='shooting';shootStart=performance.now();
  studio.classList.add('taking');snap.disabled=true;
  smile.textContent=reduce.matches?'': '3';
@@ -140,7 +167,7 @@ function beginSpell(release){
  played=false;
  if(!release){
   story.classList.add('busy');
-  verse.textContent=ready?'Снег, кружись! Звезда, зажгись!':'Зажигаем звёзды…'
+  verse.textContent='Снег, кружись! Звезда, зажгись!'
  }
  emit('chime',release?22:14)
 }
@@ -363,9 +390,4 @@ function loop(now){
  }
  draw()
 }
-requestAnimationFrame(loop);
-setup().then(()=>{
- ready=true;
- draw();$('#cameraStill').hidden=true;
- if(phase==='casting'){spellStart=performance.now();verse.textContent='Снег, кружись! Звезда, зажгись!'}
-});
+setup().catch(window.giftBoot.fail);

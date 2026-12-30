@@ -11,10 +11,12 @@ html,body,main{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;t
 body{position:fixed;inset:0;margin:0;color:white;background:#040622;font:500 16px Manrope,Arial,sans-serif}
 main{position:relative;display:grid;place-items:center;isolation:isolate;padding:var(--high) 0 var(--low);height:100dvh}
 .background,#snow,#flash{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
-.background{z-index:-3;background:radial-gradient(ellipse at 50% 46%,#6353c451,transparent 58%),url(winter.webp) center/100% 100%}
+.background{z-index:-3;overflow:hidden}
+.background img{position:absolute;height:100%;width:100%;left:50%;transform:translateX(-50%)}
+.background:before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 46%,#6353c451,transparent 58%)}
 @media (max-aspect-ratio:1/1){
-.background{background-size:100% 100%,126% 100%}
-.background:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#020625ad,transparent 34%,transparent 80%,#06042666)}
+.background img{width:126%}
+.background:after{z-index:2;content:'';position:absolute;inset:0;background:linear-gradient(0deg,#020625ad,transparent 34%,transparent 80%,#06042666)}
 }
 #snow{z-index:-1}
 header{position:fixed;top:calc(var(--high) + 2.4vh);right:clamp(12px,3vw,60px);z-index:5}

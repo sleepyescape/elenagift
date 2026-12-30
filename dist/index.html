@@ -11,10 +11,45 @@
 <link rel="preload" href="camera.webp" as="image">
 <link rel="preload" href="winter.webp" as="image">
 <link rel="preload" href="manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="card.js" defer></script>
+<link rel="preload" href="style.css?v=ready1" as="style">
+<link rel="modulepreload" href="models.js?v=ready1">
+<link rel="preload" href="card.js" as="script">
+<style>
+html,body{margin:0;background:#040622;overflow:hidden;width:100%;height:100%}
+body.loading>main{overflow:hidden;width:100%;height:100%}
+body.loading>main,body.loading>header,body.loading>#photo{visibility:hidden}
+#loader{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;background:radial-gradient(ellipse at 50% 46%,#20214e 0%,#0d1133 40%,#040622 79%);color:#fff3dc;transition:opacity .42s ease}
+#loader[hidden],#retry[hidden]{display:none}
+body:not(.loading) #loader{opacity:0;pointer-events:none}
+#loader svg{width:clamp(92px,15vmin,138px);display:block;filter:drop-shadow(0 0 12px #f7bc5540);animation:glow 2.4s ease-in-out infinite alternate}
+#loadMessage{font:400 clamp(21px,5.4vw,27px)/1.3 Georgia,serif;margin:0;padding:0 20px;max-width:18em}
+#loader .trail{width:138px;height:2px;overflow:hidden;background:#d2c49b30;border-radius:4px}
+#loader .trail:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#ffda88,#fff5d5,transparent);animation:trail 1.65s ease-in-out infinite}
+#retry{font:600 16px system-ui,sans-serif;background:#ffdfa0;color:#19102f;padding:13px 28px;border:0;border-radius:48px;cursor:pointer}
+@keyframes trail{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes glow{from{opacity:.76;transform:scale(.94)}to{opacity:1;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){#loader,#loader svg,#loader .trail:after{animation:none;transition:none}}
+</style>
 </head>
-<body>
+<body class="loading">
+<div id="loader">
+ <svg viewBox="-60 -60 120 120" aria-hidden="true">
+  <defs>
+   <g id="ice" fill="none" stroke="#ffdea0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 0V-49M-11-36L0-25 11-36M-7-44L0-37 7-44M0-24L-7-17 0-10 7-17Z"/>
+    <path d="M0-55L2-51 0-47-2-51Z" fill="#ffefc6"/>
+    <path transform="rotate(30)" d="M0-41Q1-32 5-31Q1-30 0-21Q-1-30-5-31Q-1-32 0-41" fill="#fff2ca" stroke="none"/>
+   </g>
+  </defs>
+  <use href="#ice"/><use href="#ice" transform="rotate(60)"/><use href="#ice" transform="rotate(120)"/>
+  <use href="#ice" transform="rotate(180)"/><use href="#ice" transform="rotate(240)"/><use href="#ice" transform="rotate(300)"/>
+  <circle r="4" fill="#fff5d4"/>
+ </svg>
+ <p id="loadMessage" role="status">Готовим открытку…</p>
+ <div class="trail"></div>
+ <button type="button" id="retry" hidden onclick="location.reload()">Попробовать снова</button>
+ <noscript>Чтобы открыть открытку, включи JavaScript.</noscript>
+</div>
 <button type="button" class="photo" id="photo" hidden aria-label="Посмотреть фотографию Елены" title="Фотография Елены">
  <img src="elena.webp" alt="Елена у ёлки">
  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h3l1-2h6l1 2h3q2 0 2 2v7q0 2-2 2H5q-2 0-2-2v-7q0-2 2-2Z"/><circle cx="12" cy="13" r="3.3"/></svg>
@@ -23,11 +58,11 @@
  <div><button id="close" aria-label="Закрыть" autofocus>×</button>
  <img id="large" src="elena.webp" alt="Елена у новогодней ёлки"></div>
 </dialog>
-<header>
+<header inert>
  <button id="audio" class="round" aria-label="Звуковые эффекты" aria-pressed="false" title="Включить звук"><span></span><span></span><span></span><span></span><span></span></button>
 </header>
-<main>
- <div class="background"></div>
+<main inert>
+ <div class="background"><img src="winter.webp" alt=""></div>
  <canvas aria-hidden="true" id="snow"></canvas>
  <article class="card">
   <h1 id="heading">С Новым годом,<span>Елена!</span></h1>
@@ -35,7 +70,7 @@
     <div class="scene camera" inert role="group" tabindex="0" aria-label="Снежный шар с фигуркой Елены, домиком и ёлками" aria-describedby="hint">
      <img id="cameraStill" src="camera.webp" alt="">
      <canvas id="model" aria-hidden="true"></canvas>
-     <img src="empty.webp" id="empty" hidden alt="">
+     <img data-src="empty.webp" id="empty" hidden alt="">
      <div id="atlas" hidden></div>
      <div id="targets">
       <button hidden aria-label="Звезда у ёлки"></button>
@@ -113,6 +148,45 @@
  <span class="remember">«А помнишь?»</span>
 </template>
 <div id="flash" hidden aria-hidden="true"></div>
-<script type="module" src="models.js"></script>
+<script>
+// This screen has no external dependencies. Keep it visible even on a cold cache.
+window.giftBoot=(()=>{
+ const loader=document.getElementById('loader'),message=document.getElementById('loadMessage');
+ const retry=document.getElementById('retry');
+ const slow=setTimeout(()=>{retry.hidden=false},25000);
+ function fail(error){
+   console.warn('Card loading failed',error);
+   clearTimeout(slow);
+   message.textContent='Не удалось загрузить открытку. Проверь подключение к интернету.';
+   loader.querySelector('.trail').hidden=true;
+   retry.hidden=false
+ }
+ function finish(){
+   clearTimeout(slow);
+   document.body.classList.remove('loading');
+   document.querySelector('main').inert=document.querySelector('header').inert=false;
+   loader.inert=true;
+   setTimeout(()=>loader.hidden=true,470)
+ }
+ function resource(el){
+   return new Promise((resolve,reject)=>{
+     el.onload=resolve;el.onerror=reject;document.head.append(el)
+   })
+ }
+ const style=Object.assign(document.createElement('link'),{rel:'stylesheet',href:'style.css?v=ready1'});
+ const fonts=resource(style).then(async()=>{
+   if(!document.fonts)return;
+   await Promise.all(['Manrope','Hand','SerifCard'].map(name=>
+     document.fonts.load('400 24px '+name,'Елена! 100')));
+   await document.fonts.ready
+ });
+ const script=resource(Object.assign(document.createElement('script'),{src:'card.js'}));
+ const pictures=[...document.images].filter(img=>img.id!=='porcelain'&&img.id!=='empty');
+ const assets=Promise.all([fonts,script,...pictures.map(img=>img.decode())]);
+ assets.catch(fail);
+ return {assets,fail,finish}
+})();
+</script>
+<script type="module" src="models.js?v=ready1" onerror="giftBoot.fail(event)"></script>
 </body>
 </html>
