@@ -1,6 +1,6 @@
 # elenagift
 
-[Новогодняя открытка для Елены от Егора и Альбины](https://midnight-flash-7n4k2.singlesparrow128.chatgpt.site)
+[Новогодняя открытка для Елены от Егора и Альбины](https://sleepyescape.github.io/elenagift/)
 
 Кнопка «Сделать праздничное фото» запускает обратный отсчёт и показывает готовый портрет Елены. Доступ к камере не нужен.
 
@@ -37,6 +37,6 @@ npm run models
 
 ## Для печати
 
-[Карточка с QR-кодом](dist/card.pdf) · [QR-код](dist/qr.png) · [Сертификат](dist/certificate.png)
+[Карточка A5 с QR-кодом](dist/card.pdf) · [QR-код](dist/qr.png) · [Сертификат](dist/certificate.png)
 
 QR-код ведёт на опубликованную открытку. При переносе сайта на другой адрес замените его и в PDF.
